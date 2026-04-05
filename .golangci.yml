@@ -1,0 +1,9 @@
+linters:
+  disable-all: true
+  enable:
+    - unused      
+    - errcheck    
+    - ineffassign 
+    - govet       
+    - gosimple    
+    - staticcheck 

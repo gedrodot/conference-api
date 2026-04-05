@@ -1,0 +1,443 @@
+basePath: /
+definitions:
+  conference_internal_models.Booking:
+    properties:
+      conferenceLink:
+        type: string
+      id:
+        type: string
+      slotId:
+        type: string
+      status:
+        description: active, cancelled
+        type: string
+      userId:
+        type: string
+    type: object
+  conference_internal_models.BookingListResponse:
+    properties:
+      bookings:
+        items:
+          $ref: '#/definitions/conference_internal_models.Booking'
+        type: array
+      pagination:
+        $ref: '#/definitions/conference_internal_models.Pagination'
+    type: object
+  conference_internal_models.CreateBookingRequest:
+    properties:
+      createConferenceLink:
+        type: boolean
+      slotId:
+        type: string
+    required:
+    - slotId
+    type: object
+  conference_internal_models.CreateRoomRequest:
+    properties:
+      capacity:
+        type: integer
+      description:
+        type: string
+      name:
+        type: string
+    required:
+    - name
+    type: object
+  conference_internal_models.CreateScheduleRequest:
+    properties:
+      daysOfWeek:
+        items:
+          type: integer
+        minItems: 1
+        type: array
+      endTime:
+        type: string
+      startTime:
+        type: string
+    required:
+    - daysOfWeek
+    - endTime
+    - startTime
+    type: object
+  conference_internal_models.ErrorDetail:
+    properties:
+      code:
+        type: string
+      message:
+        type: string
+    type: object
+  conference_internal_models.ErrorResponse:
+    properties:
+      error:
+        $ref: '#/definitions/conference_internal_models.ErrorDetail'
+    type: object
+  conference_internal_models.LoginRequest:
+    properties:
+      role:
+        enum:
+        - admin
+        - user
+        type: string
+    required:
+    - role
+    type: object
+  conference_internal_models.Pagination:
+    properties:
+      page:
+        type: integer
+      pageSize:
+        type: integer
+      total:
+        type: integer
+    type: object
+  conference_internal_models.Room:
+    properties:
+      capacity:
+        type: integer
+      createdAt:
+        type: string
+      description:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+    type: object
+  conference_internal_models.Slot:
+    properties:
+      end:
+        type: string
+      id:
+        type: string
+      roomId:
+        type: string
+      start:
+        type: string
+    type: object
+  conference_internal_models.TokenResponse:
+    properties:
+      token:
+        type: string
+    type: object
+host: localhost:8080
+info:
+  contact:
+    email: support@example.com
+    name: API Support
+  description: API для бронирования конференц-комнат.
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
+  termsOfService: http://swagger.io/terms/
+  title: Conference Booking API
+  version: "1.0"
+paths:
+  /_info:
+    get:
+      description: Returns service metadata
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+      summary: Service info
+      tags:
+      - Info
+  /admin/bookings:
+    get:
+      description: Return all bookings with pagination
+      parameters:
+      - description: Page number
+        in: query
+        name: page
+        type: integer
+      - description: Page size
+        in: query
+        name: pageSize
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/conference_internal_models.BookingListResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/conference_internal_models.ErrorResponse'
+      security:
+      - Bearer: []
+      summary: List all bookings
+      tags:
+      - Bookings
+  /admin/rooms/{roomId}/schedule/create:
+    post:
+      consumes:
+      - application/json
+      description: Create room schedule and generate slots
+      parameters:
+      - description: Room ID
+        in: path
+        name: roomId
+        required: true
+        type: string
+      - description: Schedule request
+        in: body
+        name: data
+        required: true
+        schema:
+          $ref: '#/definitions/conference_internal_models.CreateScheduleRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/conference_internal_models.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/conference_internal_models.ErrorResponse'
+      security:
+      - Bearer: []
+      summary: Create schedule
+      tags:
+      - Schedules
+  /admin/rooms/create:
+    post:
+      consumes:
+      - application/json
+      description: Create a new conference room
+      parameters:
+      - description: Room request
+        in: body
+        name: data
+        required: true
+        schema:
+          $ref: '#/definitions/conference_internal_models.CreateRoomRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/conference_internal_models.Room'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/conference_internal_models.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/conference_internal_models.ErrorResponse'
+      security:
+      - Bearer: []
+      summary: Create room
+      tags:
+      - Rooms
+  /bookings/{bookingId}/cancel:
+    post:
+      description: Cancel a booking belonging to the authenticated user
+      parameters:
+      - description: Booking ID
+        in: path
+        name: bookingId
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/conference_internal_models.Booking'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/conference_internal_models.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/conference_internal_models.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/conference_internal_models.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/conference_internal_models.ErrorResponse'
+      security:
+      - Bearer: []
+      summary: Cancel booking
+      tags:
+      - Bookings
+  /bookings/create:
+    post:
+      consumes:
+      - application/json
+      description: Create a new booking for the authenticated user
+      parameters:
+      - description: Booking request
+        in: body
+        name: data
+        required: true
+        schema:
+          $ref: '#/definitions/conference_internal_models.CreateBookingRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/conference_internal_models.Booking'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/conference_internal_models.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/conference_internal_models.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/conference_internal_models.ErrorResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/conference_internal_models.ErrorResponse'
+      security:
+      - Bearer: []
+      summary: Create booking
+      tags:
+      - Bookings
+  /bookings/my:
+    get:
+      description: Return future bookings for authenticated user
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/conference_internal_models.BookingListResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/conference_internal_models.ErrorResponse'
+      security:
+      - Bearer: []
+      summary: List my bookings
+      tags:
+      - Bookings
+  /dummyLogin:
+    post:
+      consumes:
+      - application/json
+      description: Generate dummy JWT token by role
+      parameters:
+      - description: Login payload
+        in: body
+        name: data
+        required: true
+        schema:
+          $ref: '#/definitions/conference_internal_models.LoginRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/conference_internal_models.TokenResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/conference_internal_models.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/conference_internal_models.ErrorResponse'
+      summary: Dummy login
+      tags:
+      - Auth
+  /rooms:
+    get:
+      description: Return all conference rooms
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              items:
+                $ref: '#/definitions/conference_internal_models.Room'
+              type: array
+            type: array
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/conference_internal_models.ErrorResponse'
+      security:
+      - Bearer: []
+      summary: List rooms
+      tags:
+      - Rooms
+  /rooms/{roomId}/slots:
+    get:
+      description: Return available slots for a room on a specific date
+      parameters:
+      - description: Room ID
+        in: path
+        name: roomId
+        required: true
+        type: string
+      - description: Date in YYYY-MM-DD format
+        in: query
+        name: date
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              items:
+                $ref: '#/definitions/conference_internal_models.Slot'
+              type: array
+            type: array
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/conference_internal_models.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/conference_internal_models.ErrorResponse'
+      security:
+      - Bearer: []
+      summary: List available slots
+      tags:
+      - Slots
+schemes:
+- http
+securityDefinitions:
+  Bearer:
+    description: Type "Bearer" followed by a space and JWT token.
+    in: header
+    name: Authorization
+    type: apiKey
+swagger: "2.0"

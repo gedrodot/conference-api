@@ -1,0 +1,12 @@
+main
+main.exe
+bin/
+.env
+pgdata/
+cover.out
+cover.html
+vendor/
+.vscode/
+.idea/
+*.swp
+.DS_Store
