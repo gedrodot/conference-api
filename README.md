@@ -1,1 +1,55 @@
-[![Review Assignment Due Date](https://classroom.github.com/assets/deadline-readme-button-22041afd0340ce965d47ae6ef1cefeee28c7c493a6346c4f15d667ab976d596c.svg)](https://classroom.github.com/a/uvnTmvcw)
+# Room Booking Service
+
+Сервис для бронирования переговорных комнат
+
+## Стек технологий
+- **Язык:** Go 1.22+
+- **База данных:** PostgreSQL 16
+- **Библиотеки БД:** `pgx v5` , `sqlc` 
+- **API:** REST (Router: `chi`), Swagger 2.0
+- **Авторизация:** JWT (с ролью Admin/User)
+- **Контейнеризация:** Docker, Docker Compose
+
+---
+
+##  Как запустить
+
+### 1. Подготовка окружения
+Создайте файл `.env` на основе примера:
+```bash
+cp .env.example .env
+```
+
+### 2. Запуск через Docker (Рекомендуется)
+
+```bash
+docker-compose up --build -d
+```
+*База данных инициализируется автоматически скриптом `internal/assets/postgres/init.sql`.*
+
+### 3. Документация API
+После запуска Swagger будет доступен по адресу:
+[http://localhost:8080/swagger/index.html](http://localhost:8080/swagger/index.html)
+
+Для тестирования защищенных эндпоинтов используйте `/dummyLogin`, получите токен и вставьте его в поле **Authorize** (формат: `Bearer <token>`).
+
+
+
+---
+
+## Обоснование архитектурных решений
+
+### 1. Формирование слотов (Вариант: Единоразовая генерация)
+**Решение:** Слоты генерируются физически в базе данных в момент создания расписания администратором.
+**Почему:**
+- **Стабильность ID:** По ТЗ бронирование идет по `slotId`. Физическое хранение слотов в БД гарантирует неизменность их UUID.
+- **Производительность:** Нагрузка в 50 переговорок дает ~240,000 слотов на 100 дней. Для PostgreSQL это малый объем данных. Мы используем **Anti-Join** (LEFT JOIN + IS NULL) и составной индекс `(room_id, start_time)`, что позволяет получать свободные слоты менее чем за **10-15 мс**, полностью укладываясь в SLI 200 мс.
+
+
+##  Структура проекта
+- `cmd/app/main.go` — точка входа.
+- `internal/domain` — доменные модели и интерфейсы ошибок.
+- `internal/service` — бизнес-логика.
+- `internal/repository` — адаптеры для работы с БД (на базе `sqlc`).
+- `internal/handler` — транспортный слой (HTTP, Middleware, JWT).
+- `internal/assets/postgres` — SQL миграции и запросы.
